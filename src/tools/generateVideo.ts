@@ -35,6 +35,6 @@ export function registerGenerateVideo(server: McpServer, deps: ToolDeps): void {
   server.registerTool(
     'generate_video',
     { title: 'Generate video', description: 'Сгенерировать видео по тексту через Gemini (Veo). v1 ждёт завершения рендера.', inputSchema: generateVideoInput },
-    (input) => generateVideoHandler(input, deps),
+    (input) => generateVideoHandler(input, deps) as any,
   );
 }

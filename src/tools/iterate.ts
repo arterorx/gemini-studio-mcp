@@ -25,6 +25,6 @@ export function registerIterate(server: McpServer, deps: ToolDeps): void {
   server.registerTool(
     'iterate',
     { title: 'Iterate on image', description: 'Доработать последнее (или указанное) изображение словами: «теплее», «тот же персонаж, другой ракурс» и т.п.', inputSchema: iterateInput },
-    (input) => iterateHandler(input, deps),
+    (input) => iterateHandler(input, deps) as any,
   );
 }

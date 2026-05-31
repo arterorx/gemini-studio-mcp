@@ -36,6 +36,6 @@ export function registerGenerateImage(server: McpServer, deps: ToolDeps): void {
   server.registerTool(
     'generate_image',
     { title: 'Generate image', description: 'Сгенерировать изображение по тексту через Gemini (Imagen 4).', inputSchema: generateImageInput },
-    (input) => generateImageHandler(input, deps),
+    (input) => generateImageHandler(input, deps) as any,
   );
 }

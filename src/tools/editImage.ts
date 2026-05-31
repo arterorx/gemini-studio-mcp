@@ -42,6 +42,6 @@ export function registerEditImage(server: McpServer, deps: ToolDeps): void {
   server.registerTool(
     'edit_image',
     { title: 'Edit image', description: 'Отредактировать сохранённое изображение по его id и текстовой инструкции.', inputSchema: editImageInput },
-    (input) => editImageHandler(input, deps),
+    (input) => editImageHandler(input, deps) as any,
   );
 }

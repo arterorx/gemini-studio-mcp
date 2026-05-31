@@ -4,31 +4,44 @@ import os from 'node:os';
 import path from 'node:path';
 import { generateVideoHandler } from '../../src/tools/generateVideo.js';
 import { AssetStore } from '../../src/store/assetStore.js';
+import { PresetStore } from '../../src/store/presetStore.js';
 import { Session } from '../../src/session/session.js';
 import type { ToolDeps } from '../../src/tools/deps.js';
 
-async function makeDeps(): Promise<{ deps: ToolDeps; dir: string }> {
+async function makeDeps(): Promise<{ deps: ToolDeps; dir: string; videoCalls: number }> {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'gsm-'));
+  const state = { videoCalls: 0 };
   const client = {
     generateImage: async () => ({ data: Buffer.from('IMG'), mimeType: 'image/png' }),
     editImage: async () => ({ data: Buffer.from('E'), mimeType: 'image/png' }),
-    generateVideo: async () => ({ data: Buffer.from('VIDEO'), mimeType: 'video/mp4' }),
+    generateVideo: async () => { state.videoCalls += 1; return { data: Buffer.from('VIDEO'), mimeType: 'video/mp4' }; },
   };
   const deps: ToolDeps = {
-    client, store: new AssetStore(dir), session: new Session(),
+    client, store: new AssetStore(dir), presets: new PresetStore(dir), session: new Session(),
     config: { apiKey: 'k', workingDir: dir, defaultImageModel: 'imagen-4.0-generate-001', editModel: 'gemini-3-pro-image-preview', videoModel: 'veo-3.1-generate-preview' },
   };
-  return { deps, dir };
+  return { deps, dir, get videoCalls() { return state.videoCalls; } } as any;
 }
 
 describe('generateVideoHandler', () => {
-  let dir: string; let deps: ToolDeps;
-  beforeEach(async () => { ({ deps, dir } = await makeDeps()); });
+  let dir: string; let deps: ToolDeps; let ctx: any;
+  beforeEach(async () => { ctx = await makeDeps(); deps = ctx.deps; dir = ctx.dir; });
   afterEach(async () => { await fs.rm(dir, { recursive: true, force: true }); });
 
-  it('generates and stores a video asset, returns path text', async () => {
-    const res = await generateVideoHandler({ prompt: 'a neon cat driving' }, deps);
+  it('without confirm: returns cost estimate and does NOT generate', async () => {
+    const res = await generateVideoHandler({ prompt: 'a neon cat' }, deps);
     expect(res.isError).toBeFalsy();
+    const text = (res.content[0] as any).text;
+    expect(text).toContain('$3.20');
+    expect(text).toMatch(/confirm/i);
+    expect(ctx.videoCalls).toBe(0);
+    expect(await deps.store.list()).toHaveLength(0);
+  });
+
+  it('with confirm: generates and stores a video asset', async () => {
+    const res = await generateVideoHandler({ prompt: 'a neon cat', confirm: true }, deps);
+    expect(res.isError).toBeFalsy();
+    expect(ctx.videoCalls).toBe(1);
     const list = await deps.store.list();
     expect(list).toHaveLength(1);
     expect(list[0].kind).toBe('video');
@@ -36,9 +49,9 @@ describe('generateVideoHandler', () => {
     expect((res.content[0] as any).text).toContain(list[0].file);
   });
 
-  it('returns isError when client throws', async () => {
+  it('with confirm: returns isError when client throws', async () => {
     deps.client.generateVideo = async () => { throw new Error('veo unavailable'); };
-    const res = await generateVideoHandler({ prompt: 'x' }, deps);
+    const res = await generateVideoHandler({ prompt: 'x', confirm: true }, deps);
     expect(res.isError).toBe(true);
     expect((res.content[0] as any).text).toContain('veo unavailable');
   });

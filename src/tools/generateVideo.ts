@@ -4,19 +4,25 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ToolDeps } from './deps.js';
 import { imageResult, errorResult, type CallToolResult } from './result.js';
 import { extFromMime } from '../util/mime.js';
+import { estimateCost } from '../cost/pricing.js';
 import type { AssetManifest } from '../store/types.js';
 
 export const generateVideoInput = {
   prompt: z.string().describe('Что снять'),
   model: z.string().optional(),
+  confirm: z.boolean().optional().describe('Подтверждение генерации видео (платно). Без него вернётся только смета.'),
 };
 
 export async function generateVideoHandler(
-  input: { prompt: string; model?: string },
+  input: { prompt: string; model?: string; confirm?: boolean },
   deps: ToolDeps,
 ): Promise<CallToolResult> {
+  const model = input.model ?? deps.config.videoModel;
+  const cost = estimateCost({ kind: 'video', model });
+  if (!input.confirm) {
+    return { content: [{ type: 'text', text: `Видео через ${model} стоит примерно ${cost.text}. Это платно. Чтобы сгенерировать, вызови ещё раз с confirm: true.` }] };
+  }
   try {
-    const model = input.model ?? deps.config.videoModel;
     const media = await deps.client.generateVideo({ prompt: input.prompt, model });
     const id = randomUUID().slice(0, 8);
     const manifest: AssetManifest = {
@@ -25,7 +31,7 @@ export async function generateVideoHandler(
       createdAt: new Date().toISOString(),
     };
     await deps.store.save(manifest, media.data);
-    return imageResult(media, `Видео готово. id=${id}, файл: ${manifest.file} (в ${deps.config.workingDir}).`);
+    return imageResult(media, `Видео готово. id=${id}, файл: ${manifest.file} (в ${deps.config.workingDir}). Стоимость: ${cost.text}.`);
   } catch (err) {
     return errorResult(err);
   }
@@ -34,8 +40,7 @@ export async function generateVideoHandler(
 export function registerGenerateVideo(server: McpServer, deps: ToolDeps): void {
   server.registerTool(
     'generate_video',
-    { title: 'Generate video', description: 'Сгенерировать видео по тексту через Gemini (Veo). v1 ждёт завершения рендера.', inputSchema: generateVideoInput },
-    // cast: handler returns our CallToolResult; SDK expects its own index-signature variant (runtime-compatible).
+    { title: 'Generate video', description: 'Сгенерировать видео по тексту через Gemini (Veo). Платно: без confirm:true вернёт смету. v1 ждёт завершения рендера.', inputSchema: generateVideoInput },
     (input) => generateVideoHandler(input, deps) as any,
   );
 }

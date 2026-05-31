@@ -1,0 +1,4 @@
+node_modules
+dist
+.gemini-studio
+*.log

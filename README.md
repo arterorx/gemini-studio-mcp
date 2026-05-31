@@ -44,13 +44,14 @@ MCP-сервер для генерации и **итеративной** дор�
 | `GEMINI_EDIT_MODEL` | модель правки | `gemini-3-pro-image-preview` |
 | `GEMINI_VIDEO_MODEL` | модель видео | `veo-3.1-generate-preview` |
 
-## Известные ограничения v1 (требуют проверки на живом ключе)
+## Статус проверки на живом API
 
-- **Правка/итерация изображений** идёт через `interactions.create` (Gemini 3 Pro Image). Это
-  предположение о форме API — перед релизом нужно проверить на реальном `GEMINI_API_KEY`. Если
-  surface окажется другим, вероятная альтернатива — `models.generateContent` с
-  `responseModalities: ['image']` и image-частью во входе.
-- **Видео (Veo)** читается как `response.generatedVideos[0].video.videoBytes`. Длинные видео могут
-  возвращаться как `uri` (ссылка) вместо inline-байтов — тогда понадобится скачивание через
-  `ai.files.download`. Проверить на живом ключе.
-- `generate_video` в v1 **блокирующий** (ждёт завершения рендера). Возобновляемый async — в Слое 3.
+- ✅ **`generate_image` (Imagen 4)** — проверено на реальном ключе, работает.
+- ✅ **`edit_image` / `iterate`** — проверено на реальном ключе: правка картинки словами с
+  сохранением консистентности персонажа работает. Путь идёт через `interactions.create`
+  (Gemini 3 Pro Image); SDK помечает этот surface как экспериментальный
+  (`Interactions usage is experimental and may change`) — следить за изменениями API.
+- ⏳ **`generate_video` (Veo)** — ещё НЕ проверено на живом ключе. Код читает
+  `response.generatedVideos[0].video.videoBytes`. Длинные видео могут возвращаться как `uri`
+  (ссылка) вместо inline-байтов — тогда понадобится скачивание через `ai.files.download`.
+  `generate_video` в v1 **блокирующий** (ждёт завершения рендера); возобновляемый async — Слой 3.

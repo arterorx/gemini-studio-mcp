@@ -68,6 +68,8 @@ Get a key at **https://aistudio.google.com/apikey** — then restart your client
 | `edit_image` | Edit a stored image by `id` with a text instruction. |
 | `iterate` | Refine the **last** (or a given) image in words — _"warmer", "different angle", "same character"_. |
 | `generate_video` | Text → video (Veo). v1 waits for the render to finish. |
+| `save_preset` / `list_presets` | Save and reuse named style presets. |
+| `gallery` / `show_asset` | Browse past generations by metadata and re-open any by id. |
 
 ### Example conversation
 
@@ -86,6 +88,8 @@ Get a key at **https://aistudio.google.com/apikey** — then restart your client
 | `GEMINI_IMAGE_MODEL` | Image generation model | `imagen-4.0-generate-001` |
 | `GEMINI_EDIT_MODEL` | Edit / iterate model | `gemini-3-pro-image-preview` |
 | `GEMINI_VIDEO_MODEL` | Video model | `veo-3.1-generate-preview` |
+
+**Cost awareness:** image tools report an estimated price; `generate_video` is paid and returns an estimate first — pass `confirm: true` to actually render.
 
 > **Tip:** when launched via `npx` from a desktop client, the process working directory may be non-obvious — set `GEMINI_STUDIO_DIR` to an absolute path so you can always find your output.
 

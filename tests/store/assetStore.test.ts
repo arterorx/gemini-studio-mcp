@@ -47,4 +47,14 @@ describe('AssetStore', () => {
     const bytes = await store.readBytes('aaaaaaaa');
     expect(bytes?.toString()).toBe('PNGDATA');
   });
+
+  it('keeps all entries in index under concurrent saves', async () => {
+    await Promise.all([
+      store.save(manifest({ id: 'c1', file: 'c1.png' }), Buffer.from('1')),
+      store.save(manifest({ id: 'c2', file: 'c2.png' }), Buffer.from('2')),
+      store.save(manifest({ id: 'c3', file: 'c3.png' }), Buffer.from('3')),
+    ]);
+    const list = await store.list();
+    expect(list.map((m) => m.id).sort()).toEqual(['c1', 'c2', 'c3']);
+  });
 });

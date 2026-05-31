@@ -6,7 +6,7 @@ export interface AssetManifest {
   kind: AssetKind;
   prompt: string;
   model: string;
-  file: string;
+  file: string;        // filename relative to rootDir, e.g. "aaaaaaaa.png"
   mimeType: string;
   createdAt: string;
 }

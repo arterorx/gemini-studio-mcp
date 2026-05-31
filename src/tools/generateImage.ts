@@ -36,6 +36,7 @@ export function registerGenerateImage(server: McpServer, deps: ToolDeps): void {
   server.registerTool(
     'generate_image',
     { title: 'Generate image', description: 'Сгенерировать изображение по тексту через Gemini (Imagen 4).', inputSchema: generateImageInput },
+    // cast: handler returns our CallToolResult; SDK expects its own index-signature variant (runtime-compatible).
     (input) => generateImageHandler(input, deps) as any,
   );
 }

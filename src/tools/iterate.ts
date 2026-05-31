@@ -25,6 +25,7 @@ export function registerIterate(server: McpServer, deps: ToolDeps): void {
   server.registerTool(
     'iterate',
     { title: 'Iterate on image', description: 'Доработать последнее (или указанное) изображение словами: «теплее», «тот же персонаж, другой ракурс» и т.п.', inputSchema: iterateInput },
+    // cast: handler returns our CallToolResult; SDK expects its own index-signature variant (runtime-compatible).
     (input) => iterateHandler(input, deps) as any,
   );
 }

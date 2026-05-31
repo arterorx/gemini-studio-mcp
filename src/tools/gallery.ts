@@ -50,7 +50,7 @@ export function registerGalleryTools(server: McpServer, deps: ToolDeps): void {
   );
   server.registerTool(
     'show_asset',
-    { title: 'Show asset', description: 'Показать сохранённую картинку по её id (из галереи).', inputSchema: showAssetInput },
+    { title: 'Show asset', description: 'Показать сохранённый ассет (изображение или видео) по его id.', inputSchema: showAssetInput },
     (input) => showAssetHandler(input, deps) as any,
   );
 }

@@ -20,7 +20,7 @@ export async function generateVideoHandler(
   const model = input.model ?? deps.config.videoModel;
   const cost = estimateCost({ kind: 'video', model });
   if (!input.confirm) {
-    return { content: [{ type: 'text', text: `Видео через ${model} стоит примерно ${cost.text}. Это платно. Чтобы сгенерировать, вызови ещё раз с confirm: true.` }] };
+    return { content: [{ type: 'text', text: `Видео через ${model} стоит ${cost.text}. Это платно. Чтобы сгенерировать, вызови ещё раз с confirm: true.` }] };
   }
   try {
     const media = await deps.client.generateVideo({ prompt: input.prompt, model });

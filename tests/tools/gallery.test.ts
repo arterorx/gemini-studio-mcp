@@ -52,4 +52,15 @@ describe('gallery tools', () => {
     const res = await showAssetHandler({ id: 'nope' }, deps);
     expect(res.isError).toBe(true);
   });
+
+  it('show_asset returns text (no image block) for a video asset', async () => {
+    await deps.store.save(
+      { id: 'vid1', parentId: null, kind: 'video', prompt: 'a clip', model: 'veo-3.1-generate-preview', file: 'vid1.mp4', mimeType: 'video/mp4', createdAt: '2026-05-31T00:00:00.000Z' },
+      Buffer.from('VIDEOBYTES'),
+    );
+    const res = await showAssetHandler({ id: 'vid1' }, deps);
+    expect(res.isError).toBeFalsy();
+    expect(res.content.find((c: any) => c.type === 'image')).toBeUndefined();
+    expect((res.content[0] as any).text).toContain('vid1.mp4');
+  });
 });

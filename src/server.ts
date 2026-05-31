@@ -11,6 +11,8 @@ import { registerGenerateImage } from './tools/generateImage.js';
 import { registerEditImage } from './tools/editImage.js';
 import { registerIterate } from './tools/iterate.js';
 import { registerGenerateVideo } from './tools/generateVideo.js';
+import { registerPresetTools } from './tools/presets.js';
+import { registerGalleryTools } from './tools/gallery.js';
 
 export async function startServer(): Promise<void> {
   const config = loadConfig();
@@ -23,11 +25,13 @@ export async function startServer(): Promise<void> {
     config,
   };
 
-  const server = new McpServer({ name: 'gemini-studio-mcp', version: '0.1.0' });
+  const server = new McpServer({ name: 'gemini-studio-mcp', version: '0.2.0' });
   registerGenerateImage(server, deps);
   registerEditImage(server, deps);
   registerIterate(server, deps);
   registerGenerateVideo(server, deps);
+  registerPresetTools(server, deps);
+  registerGalleryTools(server, deps);
 
   const transport = new StdioServerTransport();
   await server.connect(transport);

@@ -1,0 +1,55 @@
+import type { GeminiClient, MediaResult } from './types.js';
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// Минимальная структурная типизация используемых вызовов @google/genai.
+interface GenAiLike {
+  models: {
+    generateImages(args: any): Promise<any>;
+    generateVideos(args: any): Promise<any>;
+  };
+  interactions: { create(args: any): Promise<any> };
+  operations: { getVideosOperation(args: any): Promise<any> };
+}
+
+export class RealGeminiClient implements GeminiClient {
+  constructor(private readonly ai: GenAiLike, private readonly opts: { pollMs?: number } = {}) {}
+
+  async generateImage({ prompt, model }: { prompt: string; model: string }): Promise<MediaResult> {
+    const res = await this.ai.models.generateImages({ model, prompt, config: { numberOfImages: 1 } });
+    const img = res?.generatedImages?.[0]?.image;
+    if (!img?.imageBytes) {
+      throw new Error('Gemini не вернул изображение (возможно, блокировка по политике контента).');
+    }
+    return { data: Buffer.from(img.imageBytes, 'base64'), mimeType: img.mimeType ?? 'image/png' };
+  }
+
+  async editImage({ prompt, model, image }: { prompt: string; model: string; image: MediaResult }): Promise<MediaResult> {
+    const res = await this.ai.interactions.create({
+      model,
+      input: [
+        { type: 'text', text: prompt },
+        { type: 'image', data: image.data.toString('base64'), mime_type: image.mimeType },
+      ],
+      response_modalities: ['image'],
+    });
+    const out = (res?.outputs ?? []).find((o: any) => o.type === 'image');
+    if (!out?.data) {
+      throw new Error('Gemini не вернул отредактированное изображение (возможно, блокировка по политике контента).');
+    }
+    return { data: Buffer.from(out.data, 'base64'), mimeType: out.mime_type ?? 'image/png' };
+  }
+
+  async generateVideo({ prompt, model }: { prompt: string; model: string }): Promise<MediaResult> {
+    let op = await this.ai.models.generateVideos({ model, source: { prompt }, config: { numberOfVideos: 1 } });
+    while (!op?.done) {
+      await sleep(this.opts.pollMs ?? 10000);
+      op = await this.ai.operations.getVideosOperation({ operation: op });
+    }
+    const video = op?.response?.generatedVideos?.[0]?.video;
+    if (!video?.videoBytes) {
+      throw new Error('Gemini не вернул видео (возможно, блокировка по политике контента).');
+    }
+    return { data: Buffer.from(video.videoBytes, 'base64'), mimeType: video.mimeType ?? 'video/mp4' };
+  }
+}

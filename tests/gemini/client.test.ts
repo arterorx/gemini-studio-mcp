@@ -65,4 +65,29 @@ describe('RealGeminiClient.generateVideo', () => {
     expect(r.data.toString()).toBe('VID');
     expect(r.mimeType).toBe('video/mp4');
   });
+
+  it('downloads via uri when Veo returns a link instead of inline bytes', async () => {
+    const nodeFs = await import('node:fs');
+    let downloadedFrom: any;
+    const fakeAi = {
+      models: {
+        generateVideos: async () => ({
+          done: true,
+          response: { generatedVideos: [{ video: { uri: 'https://example/veo/clip', mimeType: 'video/mp4' } }] },
+        }),
+      },
+      operations: { getVideosOperation: async () => ({ done: true }) },
+      files: {
+        download: async ({ file, downloadPath }: any) => {
+          downloadedFrom = file;
+          await nodeFs.promises.writeFile(downloadPath, Buffer.from('DOWNLOADED-VID'));
+        },
+      },
+    };
+    const c = new RealGeminiClient(fakeAi as any, { pollMs: 0 });
+    const r = await c.generateVideo({ prompt: 'a cat', model: 'veo-3.1-generate-preview' });
+    expect(r.data.toString()).toBe('DOWNLOADED-VID');
+    expect(r.mimeType).toBe('video/mp4');
+    expect(downloadedFrom.uri).toBe('https://example/veo/clip');
+  });
 });

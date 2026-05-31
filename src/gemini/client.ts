@@ -1,3 +1,7 @@
+import { promises as fs } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import type { GeminiClient, MediaResult } from './types.js';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -10,6 +14,7 @@ interface GenAiLike {
   };
   interactions: { create(args: any): Promise<any> };
   operations: { getVideosOperation(args: any): Promise<any> };
+  files: { download(args: any): Promise<void> };
 }
 
 export class RealGeminiClient implements GeminiClient {
@@ -47,9 +52,21 @@ export class RealGeminiClient implements GeminiClient {
       op = await this.ai.operations.getVideosOperation({ operation: op });
     }
     const video = op?.response?.generatedVideos?.[0]?.video;
-    if (!video?.videoBytes) {
+    if (!video) {
       throw new Error('Gemini не вернул видео (возможно, блокировка по политике контента).');
     }
-    return { data: Buffer.from(video.videoBytes, 'base64'), mimeType: video.mimeType ?? 'video/mp4' };
+    const mimeType = video.mimeType ?? 'video/mp4';
+    // Veo обычно возвращает не inline-байты, а ссылку (uri); скачиваем во временный файл.
+    if (video.videoBytes) {
+      return { data: Buffer.from(video.videoBytes, 'base64'), mimeType };
+    }
+    if (video.uri) {
+      const tmp = path.join(os.tmpdir(), `veo-${randomUUID()}.mp4`);
+      await this.ai.files.download({ file: video, downloadPath: tmp });
+      const data = await fs.readFile(tmp);
+      await fs.unlink(tmp).catch(() => {});
+      return { data, mimeType };
+    }
+    throw new Error('Gemini вернул видео без байтов и без ссылки на скачивание.');
   }
 }

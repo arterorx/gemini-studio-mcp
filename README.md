@@ -120,9 +120,9 @@ Tested against the live Gemini API: ✅ `generate_image` (Imagen 4) · ✅ `edit
 
 ## Roadmap
 
-- **Now (v1):** generate · edit · iterate · video, with asset lineage.
-- **Next:** style presets, a gallery tool, and cost shown before each generation.
-- **Later:** non-blocking / resumable video jobs with progress.
+- **v0.1 — core:** generate · edit · iterate · video, with asset lineage.
+- **v0.2 — studio (current):** style presets, gallery & `show_asset`, cost estimates (with a `confirm` gate on paid video).
+- **Next:** non-blocking / resumable video jobs with progress.
 
 ## Development
 

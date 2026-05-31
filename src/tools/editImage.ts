@@ -4,6 +4,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ToolDeps } from './deps.js';
 import { imageResult, errorResult, type CallToolResult } from './result.js';
 import { extFromMime } from '../util/mime.js';
+import { estimateCost } from '../cost/pricing.js';
 import type { AssetManifest } from '../store/types.js';
 
 export const editImageInput = {
@@ -32,7 +33,8 @@ export async function editImageHandler(
     };
     await deps.store.save(manifest, media.data);
     deps.session.setLastImageId(id);
-    return imageResult(media, `Готово. id=${id} (правка ${source.id}), файл: ${manifest.file}.`);
+    const cost = estimateCost({ kind: 'image', model });
+    return imageResult(media, `Готово. id=${id} (правка ${source.id}), файл: ${manifest.file}. Стоимость: ${cost.text}.`);
   } catch (err) {
     return errorResult(err);
   }
@@ -42,7 +44,6 @@ export function registerEditImage(server: McpServer, deps: ToolDeps): void {
   server.registerTool(
     'edit_image',
     { title: 'Edit image', description: 'Отредактировать сохранённое изображение по его id и текстовой инструкции.', inputSchema: editImageInput },
-    // cast: handler returns our CallToolResult; SDK expects its own index-signature variant (runtime-compatible).
     (input) => editImageHandler(input, deps) as any,
   );
 }

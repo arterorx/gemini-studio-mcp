@@ -5,6 +5,7 @@ import path from 'node:path';
 import { iterateHandler } from '../../src/tools/iterate.js';
 import { generateImageHandler } from '../../src/tools/generateImage.js';
 import { AssetStore } from '../../src/store/assetStore.js';
+import { PresetStore } from '../../src/store/presetStore.js';
 import { Session } from '../../src/session/session.js';
 import type { ToolDeps } from '../../src/tools/deps.js';
 
@@ -16,7 +17,7 @@ async function makeDeps(): Promise<{ deps: ToolDeps; dir: string }> {
     generateVideo: async () => ({ data: Buffer.from('V'), mimeType: 'video/mp4' }),
   };
   const deps: ToolDeps = {
-    client, store: new AssetStore(dir), session: new Session(),
+    client, store: new AssetStore(dir), presets: new PresetStore(dir), session: new Session(),
     config: { apiKey: 'k', workingDir: dir, defaultImageModel: 'imagen-4.0-generate-001', editModel: 'gemini-3-pro-image-preview', videoModel: 'veo-3.1-generate-preview' },
   };
   return { deps, dir };

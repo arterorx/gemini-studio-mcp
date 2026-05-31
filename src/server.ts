@@ -4,6 +4,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { loadConfig } from './config.js';
 import { RealGeminiClient } from './gemini/client.js';
 import { AssetStore } from './store/assetStore.js';
+import { PresetStore } from './store/presetStore.js';
 import { Session } from './session/session.js';
 import type { ToolDeps } from './tools/deps.js';
 import { registerGenerateImage } from './tools/generateImage.js';
@@ -17,6 +18,7 @@ export async function startServer(): Promise<void> {
   const deps: ToolDeps = {
     client: new RealGeminiClient(ai as any),
     store: new AssetStore(config.workingDir),
+    presets: new PresetStore(config.workingDir),
     session: new Session(),
     config,
   };

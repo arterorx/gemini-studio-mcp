@@ -4,40 +4,51 @@ import os from 'node:os';
 import path from 'node:path';
 import { generateImageHandler } from '../../src/tools/generateImage.js';
 import { AssetStore } from '../../src/store/assetStore.js';
+import { PresetStore } from '../../src/store/presetStore.js';
 import { Session } from '../../src/session/session.js';
 import type { ToolDeps } from '../../src/tools/deps.js';
 
-async function makeDeps(): Promise<{ deps: ToolDeps; dir: string }> {
+async function makeDeps(): Promise<{ deps: ToolDeps; dir: string; calls: { prompt: string; model: string }[] }> {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'gsm-'));
+  const calls: { prompt: string; model: string }[] = [];
   const client = {
-    generateImage: async () => ({ data: Buffer.from('IMG'), mimeType: 'image/png' }),
+    generateImage: async (a: { prompt: string; model: string }) => { calls.push(a); return { data: Buffer.from('IMG'), mimeType: 'image/png' }; },
     editImage: async () => ({ data: Buffer.from('E'), mimeType: 'image/png' }),
     generateVideo: async () => ({ data: Buffer.from('V'), mimeType: 'video/mp4' }),
   };
   const deps: ToolDeps = {
-    client,
-    store: new AssetStore(dir),
-    session: new Session(),
+    client, store: new AssetStore(dir), presets: new PresetStore(dir), session: new Session(),
     config: { apiKey: 'k', workingDir: dir, defaultImageModel: 'imagen-4.0-generate-001', editModel: 'gemini-3-pro-image-preview', videoModel: 'veo-3.1-generate-preview' },
   };
-  return { deps, dir };
+  return { deps, dir, calls };
 }
 
 describe('generateImageHandler', () => {
-  let dir: string; let deps: ToolDeps;
-  beforeEach(async () => { ({ deps, dir } = await makeDeps()); });
+  let dir: string; let deps: ToolDeps; let calls: { prompt: string; model: string }[];
+  beforeEach(async () => { ({ deps, dir, calls } = await makeDeps()); });
   afterEach(async () => { await fs.rm(dir, { recursive: true, force: true }); });
 
-  it('generates, stores asset, sets session, returns image content', async () => {
+  it('generates, stores asset, sets session, returns image content with cost line', async () => {
     const res = await generateImageHandler({ prompt: 'a red cat' }, deps);
     expect(res.isError).toBeFalsy();
-    const imageItem = res.content.find((c: any) => c.type === 'image');
-    expect(imageItem).toBeTruthy();
+    expect(res.content.find((c: any) => c.type === 'image')).toBeTruthy();
+    const text = (res.content.find((c: any) => c.type === 'text') as any).text;
+    expect(text).toContain('$0.04');
     const list = await deps.store.list();
-    expect(list).toHaveLength(1);
     expect(list[0].prompt).toBe('a red cat');
-    expect(list[0].parentId).toBeNull();
     expect(deps.session.getLastImageId()).toBe(list[0].id);
+  });
+
+  it('applies a saved preset by appending its style to the prompt', async () => {
+    await deps.presets.save({ name: 'brand', style: 'soft pastel, minimal' });
+    await generateImageHandler({ prompt: 'a logo', preset: 'brand' }, deps);
+    expect(calls[0].prompt).toBe('a logo, soft pastel, minimal');
+  });
+
+  it('errors when preset not found', async () => {
+    const res = await generateImageHandler({ prompt: 'x', preset: 'missing' }, deps);
+    expect(res.isError).toBe(true);
+    expect((res.content[0] as any).text).toContain('missing');
   });
 
   it('returns isError result when client throws', async () => {

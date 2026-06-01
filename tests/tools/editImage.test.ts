@@ -15,6 +15,7 @@ async function makeDeps(): Promise<{ deps: ToolDeps; dir: string }> {
     generateImage: async () => ({ data: Buffer.from('IMG'), mimeType: 'image/png' }),
     editImage: async () => ({ data: Buffer.from('EDITED'), mimeType: 'image/png' }),
     generateVideo: async () => ({ data: Buffer.from('V'), mimeType: 'video/mp4' }),
+    translateToEnglish: async (text: string) => 'translated: ' + text,
   };
   const deps: ToolDeps = {
     client, store: new AssetStore(dir), presets: new PresetStore(dir), session: new Session(),
@@ -44,5 +45,14 @@ describe('editImageHandler', () => {
     const res = await editImageHandler({ id: 'nope', prompt: 'x' }, deps);
     expect(res.isError).toBe(true);
     expect((res.content[0] as any).text).toContain('nope');
+  });
+
+  it('translates a Cyrillic edit instruction', async () => {
+    await generateImageHandler({ prompt: 'a cat' }, deps);
+    const parentId = deps.session.getLastImageId()!;
+    const res = await editImageHandler({ id: parentId, prompt: 'сделай теплее' }, deps);
+    const child = (await deps.store.list()).find((m) => m.id !== parentId)!;
+    expect(child.prompt).toBe('translated: сделай теплее');
+    expect((res.content.find((c: any) => c.type === 'text') as any).text).toContain('переведена');
   });
 });

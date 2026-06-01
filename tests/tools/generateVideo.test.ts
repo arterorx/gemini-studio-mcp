@@ -15,6 +15,7 @@ async function makeDeps(): Promise<{ deps: ToolDeps; dir: string; videoCalls: nu
     generateImage: async () => ({ data: Buffer.from('IMG'), mimeType: 'image/png' }),
     editImage: async () => ({ data: Buffer.from('E'), mimeType: 'image/png' }),
     generateVideo: async () => { state.videoCalls += 1; return { data: Buffer.from('VIDEO'), mimeType: 'video/mp4' }; },
+    translateToEnglish: async (text: string) => 'translated: ' + text,
   };
   const deps: ToolDeps = {
     client, store: new AssetStore(dir), presets: new PresetStore(dir), session: new Session(),
@@ -54,5 +55,12 @@ describe('generateVideoHandler', () => {
     const res = await generateVideoHandler({ prompt: 'x', confirm: true }, deps);
     expect(res.isError).toBe(true);
     expect((res.content[0] as any).text).toContain('veo unavailable');
+  });
+
+  it('translates a Cyrillic prompt when confirmed', async () => {
+    const res = await generateVideoHandler({ prompt: 'кот машет лапой', confirm: true }, deps);
+    expect(res.isError).toBeFalsy();
+    const list = await deps.store.list();
+    expect(list[0].prompt).toBe('translated: кот машет лапой');
   });
 });

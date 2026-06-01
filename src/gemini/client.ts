@@ -11,6 +11,7 @@ interface GenAiLike {
   models: {
     generateImages(args: any): Promise<any>;
     generateVideos(args: any): Promise<any>;
+    generateContent(args: any): Promise<any>;
   };
   interactions: { create(args: any): Promise<any> };
   operations: { getVideosOperation(args: any): Promise<any> };
@@ -27,6 +28,17 @@ export class RealGeminiClient implements GeminiClient {
       throw new Error('Gemini не вернул изображение (возможно, блокировка по политике контента).');
     }
     return { data: Buffer.from(img.imageBytes, 'base64'), mimeType: img.mimeType ?? 'image/png' };
+  }
+
+  async translateToEnglish(text: string, model: string): Promise<string> {
+    const res = await this.ai.models.generateContent({
+      model,
+      contents:
+        'Translate the following image prompt to natural English. ' +
+        'Output ONLY the translation — no quotes, no notes, no preamble:\n\n' + text,
+    });
+    const out = (res?.text ?? '').trim();
+    return out || text;
   }
 
   async editImage({ prompt, model, image }: { prompt: string; model: string; image: MediaResult }): Promise<MediaResult> {

@@ -91,3 +91,28 @@ describe('RealGeminiClient.generateVideo', () => {
     expect(downloadedFrom.uri).toBe('https://example/veo/clip');
   });
 });
+
+describe('RealGeminiClient.translateToEnglish', () => {
+  it('sends text to generateContent and returns trimmed text', async () => {
+    let captured: any;
+    const fakeAi = {
+      models: {
+        generateContent: async (opts: any) => { captured = opts; return { text: '  a ginger cat  ' }; },
+      },
+    };
+    const { RealGeminiClient } = await import('../../src/gemini/client.js');
+    const c = new RealGeminiClient(fakeAi as any);
+    const out = await c.translateToEnglish('рыжий кот', 'gemini-2.5-flash');
+    expect(out).toBe('a ginger cat');
+    expect(captured.model).toBe('gemini-2.5-flash');
+    expect(String(captured.contents)).toContain('рыжий кот');
+  });
+
+  it('falls back to the original text when the model returns empty', async () => {
+    const fakeAi = { models: { generateContent: async () => ({ text: '' }) } };
+    const { RealGeminiClient } = await import('../../src/gemini/client.js');
+    const c = new RealGeminiClient(fakeAi as any);
+    const out = await c.translateToEnglish('кот', 'gemini-2.5-flash');
+    expect(out).toBe('кот');
+  });
+});

@@ -18,6 +18,13 @@ describe('loadConfig', () => {
     expect(cfg.editModel).toBe('gemini-3-pro-image-preview');
     expect(cfg.videoModel).toBe('veo-3.1-generate-preview');
     expect(cfg.workingDir.endsWith('.gemini-studio')).toBe(true);
+    expect(cfg.autoTranslate).toBe(true);
+    expect(cfg.translateModel).toBe('gemini-2.5-flash');
+  });
+
+  it('disables auto-translate when env says false', () => {
+    const cfg = loadConfig({ GEMINI_API_KEY: 'k', GEMINI_AUTO_TRANSLATE: 'false' });
+    expect(cfg.autoTranslate).toBe(false);
   });
 
   it('honours overrides from env', () => {

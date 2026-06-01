@@ -6,6 +6,8 @@ export interface Config {
   defaultImageModel: string;
   editModel: string;
   videoModel: string;
+  autoTranslate?: boolean;
+  translateModel?: string;
 }
 
 export class MissingApiKeyError extends Error {}
@@ -25,5 +27,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     defaultImageModel: env.GEMINI_IMAGE_MODEL ?? 'imagen-4.0-generate-001',
     editModel: env.GEMINI_EDIT_MODEL ?? 'gemini-3-pro-image-preview',
     videoModel: env.GEMINI_VIDEO_MODEL ?? 'veo-3.1-generate-preview',
+    autoTranslate: env.GEMINI_AUTO_TRANSLATE !== 'false',
+    translateModel: env.GEMINI_TRANSLATE_MODEL ?? 'gemini-2.5-flash',
   };
 }

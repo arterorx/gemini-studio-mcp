@@ -5,20 +5,23 @@ import type { ToolDeps } from './deps.js';
 import { imageResult, errorResult, type CallToolResult } from './result.js';
 import { extFromMime } from '../util/mime.js';
 import { estimateCost } from '../cost/pricing.js';
+import { maybeTranslate } from './translate.js';
 import type { AssetManifest } from '../store/types.js';
 
 export const generateImageInput = {
   prompt: z.string().describe('Что нарисовать'),
   model: z.string().optional().describe('Переопределить модель (по умолчанию Imagen 4)'),
   preset: z.string().optional().describe('Имя сохранённого пресета стиля (его стиль добавится к промпту)'),
+  translate: z.boolean().optional().describe('Перевести промпт на английский (по умолчанию авто при кириллице)'),
 };
 
 export async function generateImageHandler(
-  input: { prompt: string; model?: string; preset?: string },
+  input: { prompt: string; model?: string; preset?: string; translate?: boolean },
   deps: ToolDeps,
 ): Promise<CallToolResult> {
   try {
-    let prompt = input.prompt;
+    const t = await maybeTranslate(input.prompt, deps, input.translate);
+    let prompt = t.text;
     if (input.preset) {
       const preset = await deps.presets.get(input.preset);
       if (!preset) throw new Error(`Пресет "${input.preset}" не найден.`);
@@ -35,7 +38,8 @@ export async function generateImageHandler(
     await deps.store.save(manifest, media.data);
     deps.session.setLastImageId(id);
     const cost = estimateCost({ kind: 'image', model });
-    return imageResult(media, `Готово. id=${id}, файл: ${manifest.file} (в ${deps.config.workingDir}). Стоимость: ${cost.text}.`);
+    const note = t.translated ? ` Промпт переведён на английский: "${t.text}".` : '';
+    return imageResult(media, `Готово. id=${id}, файл: ${manifest.file} (в ${deps.config.workingDir}). Стоимость: ${cost.text}.${note}`);
   } catch (err) {
     return errorResult(err);
   }
@@ -44,7 +48,7 @@ export async function generateImageHandler(
 export function registerGenerateImage(server: McpServer, deps: ToolDeps): void {
   server.registerTool(
     'generate_image',
-    { title: 'Generate image', description: 'Сгенерировать изображение по тексту через Gemini (Imagen 4). Можно указать preset стиля.', inputSchema: generateImageInput },
+    { title: 'Generate image', description: 'Сгенерировать изображение по тексту через Gemini (Imagen 4). Русские промпты автоматически переводятся на английский. Можно указать preset.', inputSchema: generateImageInput },
     (input) => generateImageHandler(input, deps) as any,
   );
 }

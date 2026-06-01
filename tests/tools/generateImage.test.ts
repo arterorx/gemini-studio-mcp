@@ -15,6 +15,7 @@ async function makeDeps(): Promise<{ deps: ToolDeps; dir: string; calls: { promp
     generateImage: async (a: { prompt: string; model: string }) => { calls.push(a); return { data: Buffer.from('IMG'), mimeType: 'image/png' }; },
     editImage: async () => ({ data: Buffer.from('E'), mimeType: 'image/png' }),
     generateVideo: async () => ({ data: Buffer.from('V'), mimeType: 'video/mp4' }),
+    translateToEnglish: async (text: string) => 'translated: ' + text,
   };
   const deps: ToolDeps = {
     client, store: new AssetStore(dir), presets: new PresetStore(dir), session: new Session(),
@@ -56,5 +57,18 @@ describe('generateImageHandler', () => {
     const res = await generateImageHandler({ prompt: 'x' }, deps);
     expect(res.isError).toBe(true);
     expect((res.content[0] as any).text).toContain('quota exceeded');
+  });
+
+  it('translates a Cyrillic prompt before generating and notes it', async () => {
+    const res = await generateImageHandler({ prompt: 'рыжий кот' }, deps);
+    expect(res.isError).toBeFalsy();
+    expect(calls[0].prompt).toBe('translated: рыжий кот');
+    const text = (res.content.find((c: any) => c.type === 'text') as any).text;
+    expect(text).toContain('переведён');
+  });
+
+  it('does not translate an English prompt', async () => {
+    await generateImageHandler({ prompt: 'a red cat' }, deps);
+    expect(calls[calls.length - 1].prompt).toBe('a red cat');
   });
 });

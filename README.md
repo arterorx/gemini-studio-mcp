@@ -88,12 +88,14 @@ Get a key at **https://aistudio.google.com/apikey** — then restart your client
 | `GEMINI_IMAGE_MODEL` | Image generation model | `imagen-4.0-generate-001` |
 | `GEMINI_EDIT_MODEL` | Edit / iterate model | `gemini-3-pro-image-preview` |
 | `GEMINI_VIDEO_MODEL` | Video model | `veo-3.1-generate-preview` |
+| `GEMINI_AUTO_TRANSLATE` | Auto-translate non-English prompts | `true` |
+| `GEMINI_TRANSLATE_MODEL` | Model used for translation | `gemini-2.5-flash` |
 
 **Cost awareness:** image tools report an estimated price; `generate_video` is paid and returns an estimate first — pass `confirm: true` to actually render.
 
 > **Tip:** when launched via `npx` from a desktop client, the process working directory may be non-obvious — set `GEMINI_STUDIO_DIR` to an absolute path so you can always find your output.
 
-> **Prompt tip:** Imagen follows **English** prompts more reliably than other languages.
+> **Multilingual:** non-English prompts are auto-translated to English before generation (Imagen follows English best). Disable per call with `translate: false`, or globally with `GEMINI_AUTO_TRANSLATE=false`.
 
 ## How it works
 

@@ -25,7 +25,7 @@ export async function startServer(): Promise<void> {
     config,
   };
 
-  const server = new McpServer({ name: 'gemini-studio-mcp', version: '0.2.0' });
+  const server = new McpServer({ name: 'gemini-studio-mcp', version: '0.3.0' });
   registerGenerateImage(server, deps);
   registerEditImage(server, deps);
   registerIterate(server, deps);

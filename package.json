@@ -1,6 +1,6 @@
 {
   "name": "gemini-studio-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "MCP server for iterative image & video generation via the Gemini API (Imagen 4, Gemini 3 Pro Image, Veo) — generate and refine in plain words, with lineage.",
   "type": "module",
   "bin": { "gemini-studio-mcp": "dist/index.js" },

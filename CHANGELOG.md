@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-05-31
+
+### Added
+- Auto-translation: non-English (Cyrillic) prompts are translated to English before generation for better image-model adherence. On by default; `translate: false` per call or `GEMINI_AUTO_TRANSLATE=false` to disable.
+
 ## [0.2.0] - 2026-05-31
 
 ### Added
